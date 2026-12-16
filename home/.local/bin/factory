@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Select and launch Factory's lead and worker in the current directory."""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HOME = Path.home()
+CONFIG = HOME / ".config/factory/roles.json"
+HARNESS = ("opencode", "codex", "claude", "pi", "grok")
+DEFAULT = {"lead": "opencode:opencode-go/deepseek-v4-pro",
+           "worker": "opencode:opencode-go/deepseek-v4.1-flash"}
+
+
+def split(ref):
+    name, _, model = ref.partition(":")
+    if name not in HARNESS or not re.fullmatch(r"[\w][\w./:+#-]*", model):
+        raise ValueError(f"Expected harness:model, got {ref!r}")
+    if not shutil.which(name):
+        raise ValueError(f"{name} is not on PATH")
+    return name, model
+
+
+def discover(name):
+    if not shutil.which(name):
+        raise ValueError(f"{name} is not on PATH")
+    if name == "codex":
+        cache = HOME / ".codex/models_cache.json"
+        return [m["slug"] for m in json.loads(cache.read_text())["models"]
+                if m.get("visibility") != "hide"]
+    if name == "claude":
+        return ["sonnet", "opus", "haiku"]
+    args = [name, "--list-models" if name == "pi" else "models"]
+    raw = subprocess.check_output(args, text=True, timeout=30)
+    lines = re.sub(r"\x1b\[[0-9;]*m", "", raw).splitlines()
+    if name == "pi":
+        return ["/".join(s.split()[:2]) for s in lines
+                if len(s.split()) >= 4 and s.split()[0] != "provider"]
+    if name == "grok":
+        return [m[1] for s in lines if (m := re.match(r"\s*[*-]?\s*(grok-[\w.-]+)", s))]
+    return [s.strip() for s in lines if re.fullmatch(r"[\w.-]+/\S+", s.strip())]
+
+
+def choose(label, options, current):
+    if not options:
+        raise ValueError(f"No options discovered for {label}")
+    for i, item in enumerate(options, 1):
+        print(f"{i:3}  {item}")
+    default = current if current in options else ""
+    while True:
+        answer = input(f"{label} [{default}]: ").strip() or default
+        if answer in options:
+            return answer
+        if answer.isdecimal() and 1 <= int(answer) <= len(options):
+            return options[int(answer)-1]
+        print("Choose a number or an exact name.")
+
+
+def setup(roles, opts):
+    interactive = not (opts.lead or opts.worker)
+    proposed = roles.copy()
+    for role in DEFAULT:
+        ref = getattr(opts, role)
+        if interactive:
+            old, _, model = roles[role].partition(":")
+            name = choose(role + " harness", [h for h in HARNESS if shutil.which(h)], old)
+            ref = name + ":" + choose(role + " model", discover(name), model if old == name else "")
+        elif ref:
+            name, model = split(ref)
+            if model not in discover(name):
+                raise ValueError(f"Unknown {ref}. Check factory models {name}")
+        if ref:
+            proposed[role] = ref
+    for ref in proposed.values():
+        split(ref)
+    if proposed["lead"] == proposed["worker"]:
+        raise ValueError("Select a distinct smaller worker.")
+    print(json.dumps(proposed, indent=2))
+    if interactive and input("Save these roles? [y/N] ").lower() not in ("y", "yes"):
+        return
+    CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", dir=CONFIG.parent, delete=False) as f:
+        json.dump(proposed, f, indent=2)
+        f.write("\n")
+    os.replace(f.name, CONFIG)
+
+
+def launch(roles, role, task, preview):
+    if os.getenv("FACTORY_ROLE") == "worker" or (os.getenv("FACTORY_ROLE") and role == "lead"):
+        raise ValueError("Nested Factory launches are disabled.")
+    name, model = split(roles[role])
+    if role == "lead":
+        split(roles["worker"])
+        prompt = ("You are Factory lead. For implementation delegate one bounded slice at a time "
+                  "by running factory worker with one quoted task argument in this directory. "
+                  "Worker is " + roles["worker"] + ". Send scope, owned files and check only. "
+                  "No other delegates. Inspect the diff and independently verify. If blocked report why. ")
+    else:
+        prompt = ("You are the Factory worker. No delegation or nested harnesses. "
+                  "Edit only assigned files, test behavior, return paths, checks and blockers briefly. ")
+    prompt += "Follow project rules. Skip optional docs and ADRs. Task:\n" + task
+    args = {"opencode": ["run", "--agent", "factory-worker" if role == "worker" else "factory-lead"],
+            "codex": ["exec"], "claude": ["-p"], "pi": ["-p"], "grok": []}[name]
+    cmd = [name, *args, "--model", model]
+    if name == "grok":
+        cmd.append("--single")
+    cmd.append(prompt)
+    if preview:
+        print(json.dumps(cmd))
+        return
+    os.environ["FACTORY_ROLE"] = role
+    os.execvp(name, cmd)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    wizard = commands.add_parser("setup", help="Pick roles interactively or change specific roles")
+    for role in DEFAULT:
+        wizard.add_argument("--" + role, metavar="HARNESS:MODEL")
+    commands.add_parser("show")
+    commands.add_parser("models").add_argument("harness", choices=HARNESS)
+    for action in ("run", "worker"):
+        cmd = commands.add_parser(action)
+        cmd.add_argument("--dry-run", action="store_true")
+        cmd.add_argument("task")
+    opts = parser.parse_args()
+    roles = json.loads(CONFIG.read_text()) if CONFIG.exists() else DEFAULT.copy()
+    if opts.action == "setup":
+        setup(roles, opts)
+    elif opts.action == "show":
+        print(json.dumps(roles, indent=2))
+    elif opts.action == "models":
+        for model in discover(opts.harness):
+            print(opts.harness + ":" + model)
+    else:
+        launch(roles, "lead" if opts.action == "run" else "worker", opts.task, opts.dry_run)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, subprocess.SubprocessError, EOFError, KeyboardInterrupt) as error:
+        sys.exit(f"Factory stopped: {error or 'cancelled'}")

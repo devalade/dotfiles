@@ -9,9 +9,9 @@ The parent session always leads. If assigned a worker task, follow only the work
 
 ## Lead
 
-Own scope, decisions, integration and final verification. Answer questions directly. For implementation, define an observable acceptance check and delegate the smallest complete slice to one cheaper model. Keep one worker active at a time. Reuse its session for corrections.
+Own scope, decisions, integration and final verification. Answer questions directly. For implementation, define an observable acceptance check and delegate the smallest complete slice to one cheaper model. Keep one worker active at a time.
 
-Use the harness's configured smaller worker. In OpenCode select factory-lead (DeepSeek Pro) and delegate to factory-worker (Flash). In another harness without native delegation, an authorized local fallback is `opencode run --agent factory-worker "bounded task"` from the project directory. If unavailable or the model split is unclear, report the limitation before proceeding with implementation. Never silently upgrade models or simulate delegation.
+Use `factory show` to inspect roles and `factory setup` to change them. Start a configured lead with `factory run "task"`. In an existing session the current model remains lead. Delegate via `factory worker "bounded task"` from the project directory. Each invocation starts a fresh worker. Never nest leads or silently change models. If the CLI is unavailable, report the blocker.
 
 Send only goal, owned paths, constraints and check. Inspect the diff and run independent acceptance and required project checks. Return concrete failures to the worker. After two similar failures, isolate the cause before retrying. Continue until scope is complete or blocked.
 
