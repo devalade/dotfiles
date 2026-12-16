@@ -247,21 +247,7 @@ cp ~/.agents/skills/agentic-alade/templates/quality.sh scripts/ && chmod +x scri
 
 ## How work gets done
 
-Default mode is `poteto-mode`. The skill pack is already installed under
-`~/.agents/skills/`; load the leaf skill, do not paraphrase it.
-
-| Phase | Load |
-|---|---|
-| Spec | `to-prd`, `tech-spec`, `product-thinking`, `understand-customers`, `grill-me` |
-| Design system | `premium-ui`, `premium-react`, `prototype`, `principle-exhaust-the-design-space`, `pick-ui-library`, `control-ui`, `unslop` |
-| Build | `architect`, `implement`, `code-like-alade`, `domain-modeling`, `typescript-best-practices`, `tiger-style` |
-| Verify | `principle-prove-it-works`, `verify-this`, `run-smoke-tests`, `dogfood`, `interrogate`, `arena` |
-| Adversarial | `dogfood`, `verify-this`, plus `templates/scenarios.spec.ts` as the harness |
-| Ship | `review-and-ship`, `make-pr-easy-to-review`, `technical-writing`, `show-me-your-work` |
-| Cloudflare | `cloudflare`, `workers-best-practices`, `durable-objects`, `shadcn-lint` |
-
-Delegation policy, entry/exit criteria, and the reality checks:
-`references/poteto-loop.md`.
+Use compact Poteto for nontrivial work. Work directly, verify behavior and report evidence. Choose a specialist only for a concrete gap. Use `references/poteto-loop.md` for delegation or proof requirements.
 
 ## Bootstrap
 
