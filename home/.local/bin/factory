@@ -106,6 +106,9 @@ def launch(roles, role, task, preview):
     prompt += "Follow project rules. Skip optional docs and ADRs. Task:\n" + task
     args = {"opencode": ["run", "--agent", "factory-worker" if role == "worker" else "factory-lead"],
             "codex": ["exec"], "claude": ["-p"], "pi": ["-p"], "grok": []}[name]
+    if name == "codex" and role == "lead":
+        # Noninteractive leads cannot collect human approval for a worker launch.
+        args = ["-c", "approvals_reviewer=auto_review", *args]
     cmd = [name, *args, "--model", model]
     if name == "grok":
         cmd.append("--single")

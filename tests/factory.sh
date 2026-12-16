@@ -9,6 +9,9 @@ echo '{"models":[{"slug":"chosen"}]}' > "$HOME/.codex/models_cache.json"
 cat > "$tmp/codex" <<'STUB'
 #!/bin/sh
 set -eu
+test "$1" = -c
+test "$2" = approvals_reviewer=auto_review
+shift 2
 test "$1" = exec && test "$3" = chosen && test "$FACTORY_ROLE" = lead || exit 1
 factory worker 'bounded task'
 STUB
@@ -29,4 +32,6 @@ if factory setup --lead codex:unknown 2>/dev/null; then exit 1; fi
 factory show | grep -q codex:chosen
 printf '\n\n\n\nn\n' | factory setup >/dev/null
 test "$(factory run sample)" = delegated
+factory setup --lead opencode:provider/small --worker codex:chosen
+factory worker --dry-run sample | python3 -c 'import json, sys; assert json.load(sys.stdin)[:-1] == ["codex", "exec", "--model", "chosen"]'
 echo "Factory routing and configuration checks passed"
