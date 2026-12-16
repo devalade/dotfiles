@@ -32,7 +32,8 @@ fi
 backup_existing() {
   local target="$1"
   if [[ -e "$target" && ! -L "$target" ]]; then
-    local backup="${target}.backup.$(date +%s)"
+    local backup
+    backup="${target}.backup.$(date +%s)"
     echo "Backing up existing $target -> $backup"
     mv "$target" "$backup"
   elif [[ -L "$target" ]]; then
@@ -85,6 +86,15 @@ echo ""
 echo "==> Syncing canonical skills pool to $TARGET_SKILLS"
 mkdir -p "$TARGET_SKILLS"
 
+# Archived skills remain in the canonical pool for other machines.
+RSYNC_EXCLUDES=("--exclude=.DS_Store")
+for archived in "$HOME"/.agents/skills-archive/*; do
+  [[ -d "$archived" || -L "$archived" ]] || continue
+  skill_name="${archived##*/}"
+  [[ "$skill_name" =~ ^[a-zA-Z0-9._-]+$ ]] || continue
+  RSYNC_EXCLUDES+=("--exclude=/$skill_name")
+done
+
 # Safety invariant: never delete live-pool skills that aren't vendored in the
 # dotfiles pool. When interactive, offer to back them up first.
 if [[ -f "${SCRIPT_DIR}/skills-lib.sh" ]]; then
@@ -121,15 +131,16 @@ if [[ -f "${SCRIPT_DIR}/skills-lib.sh" ]]; then
     fi
   fi
 
-  RSYNC_EXCLUDES=("--exclude=.DS_Store")
-  for skill_name in "${UNVENDORED[@]}"; do
-    RSYNC_EXCLUDES+=("--exclude=/$skill_name")
-  done
+  if [[ ${#UNVENDORED[@]} -gt 0 ]]; then
+    for skill_name in "${UNVENDORED[@]}"; do
+      RSYNC_EXCLUDES+=("--exclude=/$skill_name")
+    done
+  fi
   rsync -a --delete "${RSYNC_EXCLUDES[@]}" "$SOURCE_SKILLS/" "$TARGET_SKILLS/"
 else
   echo "warning: skills-lib.sh not found next to sync-skills.sh; running legacy mirror"
   echo "  (un-vendored skills in ~/.agents/skills may be deleted) — run 'dot stow' to refresh."
-  rsync -a --delete --exclude='.DS_Store' "$SOURCE_SKILLS/" "$TARGET_SKILLS/"
+  rsync -a --delete "${RSYNC_EXCLUDES[@]}" "$SOURCE_SKILLS/" "$TARGET_SKILLS/"
 fi
 
 # 2. Claude Code
