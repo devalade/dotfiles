@@ -1,16 +1,22 @@
 ---
 name: factory
-description: Use when the user requests Factory mode for low-cost, single-agent software delivery.
+description: Use Factory for software delivery with a lead model coordinating a smaller worker.
 ---
 
 # Factory
 
-Use the current model and session. No paid escalation, delegation or additional workflows by default. Respect project requirements and user permissions.
+The parent session always leads. If assigned a worker task, follow only the worker contract below. Respect repository rules and user permissions throughout.
 
-1. Identify one observable acceptance check. For a large request, finish one testable slice at a time until the requested scope is complete.
-2. Search by symbol or error. Read the nearest implementation, caller and test as needed. Reuse context. Limit logs to the relevant failure and summary.
-3. Reproduce bugs first. Make the smallest complete change following local patterns. Cover the behavior and a meaningful boundary. Avoid unrelated cleanup.
-4. Run the focused check, then required project checks. Inspect the diff. If two attempts fail the same way, isolate the cause with a smaller experiment before editing again. Report a concrete blocker if stuck.
-5. Report what changed, check results and remaining risk briefly. Skip progress essays, generated plans, ADRs and documentation trees unless requested or required.
+## Lead
 
-For a harness switch, give a short handoff in chat with the goal, changed paths, last check and next step. Keep state in code and tests.
+Own scope, decisions, integration and final verification. Answer questions directly. For implementation, define an observable acceptance check and delegate the smallest complete slice to one cheaper model. Keep one worker active at a time. Reuse its session for corrections.
+
+Use the harness's configured smaller worker. In OpenCode select factory-lead (DeepSeek Pro) and delegate to factory-worker (Flash). In another harness without native delegation, an authorized local fallback is `opencode run --agent factory-worker "bounded task"` from the project directory. If unavailable or the model split is unclear, report the limitation before proceeding with implementation. Never silently upgrade models or simulate delegation.
+
+Send only goal, owned paths, constraints and check. Inspect the diff and run independent acceptance and required project checks. Return concrete failures to the worker. After two similar failures, isolate the cause before retrying. Continue until scope is complete or blocked.
+
+## Worker
+
+Reproduce bugs, edit only assigned files, test behavior and a boundary. Read targeted context. No delegation or model switches. Return paths, check results and blockers briefly.
+
+Keep plans in chat. Skip ADRs and documentation trees unless required. For handoff, give goal, paths, last check and next step.
