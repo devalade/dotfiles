@@ -9,10 +9,10 @@ Start with the product, its canonical GitHub repository, the Orbit workspace and
 
 ## Resolve the destination
 
-1. Read the current Orbit identity, grants and project list. Compare the selected workspace ID with the requested workspace. If a project is missing from a restricted token, verify it in the workspace owner’s project list before creating anything.
+1. Read the current Orbit identity, grants and project list. Compare the selected workspace ID with the requested workspace. If a project is missing from a restricted token, check an authorized workspace-wide view before creating anything. If the inventory and live view disagree, stop and identify the account or grant mismatch. Never request an owner credential or repurpose a project based on a familiar name.
 2. Reuse the exact product project. Create one only for an authorized onboarding. Create separate projects for separate products even if they share a workspace. Repositories, marketing sites and error apps can have different names. Confirm ownership with the local Git remote and provider account. Ask only about ambiguous mappings.
 3. Read the project’s task statuses. Resolve Todo, In Review, Done and Cancelled by ID within that project. Preserve existing workflow names and customizations. Use a task service account restricted to the destination. Keep signing keys and tokens in the platform secret store.
-4. Inspect installed integrations and existing subscriptions before adding a receiver. Confirm the source, destination, enabled events and whether a native integration also creates tasks. Avoid double ingestion.
+4. Inspect installed integrations and existing subscriptions before adding a receiver. Confirm the source, destination, enabled events and whether a native integration also creates tasks. Leave a hook with an unknown owner, signing key or destination untouched. Verify its delivery history and ownership before reuse. Distinguish an inventory request from permission to deploy to a provider account.
 
 ## Route work
 
