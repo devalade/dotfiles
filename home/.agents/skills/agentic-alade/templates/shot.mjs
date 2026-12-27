@@ -2,10 +2,10 @@
 /**
  * Deterministic before/after capture.
  *
- *   node scripts/shot.mjs <path> <label> <before|after> [--mobile] [--dark]
- *   node scripts/shot.mjs /settings rename before
+ *   node .agentic_alade/scripts/shot.mjs <path> <label> <before|after> [--mobile] [--dark]
+ *   node .agentic_alade/scripts/shot.mjs /settings rename before
  *
- * Output: docs/shots/<feature>/<label>-<phase>.png, plus a json sidecar with the
+ * Output: .agentic_alade/shots/<feature>/<label>-<phase>.png, plus a json sidecar with the
  * viewport, theme, commit sha, and URL that produced it.
  *
  * Needs: pnpm add -D playwright && pnpm exec playwright install chromium
@@ -21,7 +21,7 @@ const mobile = flags.has('--mobile');
 const dark = flags.has('--dark');
 const base = process.env.BASE_URL ?? 'http://localhost:3000';
 
-const shotDir = join('docs', 'shots', path.replace(/^\//, '').replace(/\//g, '-') || 'root');
+const shotDir = join('.agentic_alade', 'shots', path.replace(/^\//, '').replace(/\//g, '-') || 'root');
 mkdirSync(shotDir, { recursive: true });
 
 const browser = await chromium.launch();

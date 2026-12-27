@@ -27,6 +27,94 @@ result in `AGENTS.md`.
 production, then record the answer. Do not design a feature on an assumption
 about framework support.
 
+## API errors
+
+Every non-2xx JSON response from `/api/v1` has this one shape. `why` and `fix`
+exist so a person or an agent can recover without reading the source.
+
+| Field | Type | In response | Meaning |
+|---|---|---|---|
+| `status` | `number` | Yes | HTTP status, same as the response status. Defaults to `500` |
+| `message` | `string` | Yes | Human-readable summary |
+| `code` | `string` | Yes | Stable machine code, such as `email_exists`. Clients branch on this, never on `message` |
+| `why` | `string` | Yes | Caller-safe reason the request failed |
+| `fix` | `string` | Yes | Concrete next step. Also surfaced in MCP tool errors |
+| `links` | `readonly string[]` | Optional | Documentation or troubleshooting URLs |
+| `details` | `Record<string, unknown>` | Optional | Structured, caller-safe metadata |
+| `cause` | `unknown` | **Never** | Original failure, kept on `Error.cause` for server logs |
+
+```ts
+// packages/contracts/src/error.ts
+import { z } from 'zod'
+
+export const ApiErrorBody = z.object({
+  status: z.number().int().min(400).max(599),
+  message: z.string(),
+  code: z.string(),
+  why: z.string(),
+  fix: z.string(),
+  links: z.array(z.string()).readonly().optional(),
+  details: z.record(z.string(), z.unknown()).optional(),
+})
+export type ApiErrorBody = z.infer<typeof ApiErrorBody>
+
+type ApiErrorInit = Omit<ApiErrorBody, 'status'> & {
+  readonly status?: number
+  readonly cause?: unknown
+}
+
+export class ApiError extends Error {
+  readonly body: ApiErrorBody
+
+  constructor({ cause, status = 500, ...fields }: ApiErrorInit) {
+    super(fields.message, { cause })
+    this.name = 'ApiError'
+    this.body = { status, ...fields }
+  }
+}
+
+export function toErrorBody(error: unknown): ApiErrorBody {
+  if (error instanceof ApiError) {
+    // Zod strips unknown keys, so nothing outside the contract is sent.
+    return ApiErrorBody.parse(error.body)
+  }
+  return {
+    status: 500,
+    message: 'Something went wrong',
+    code: 'internal_error',
+    why: 'The server hit an unexpected problem.',
+    fix: 'Try again. If it keeps failing, contact support.',
+  }
+}
+```
+
+```ts
+throw new ApiError({
+  status: 409,
+  message: 'This email is already registered',
+  code: 'email_exists',
+  why: 'An account already uses this email address.',
+  fix: 'Sign in, or use a different email address.',
+  cause,
+})
+```
+
+- `packages/domain` keeps its own typed errors and knows nothing about HTTP.
+  The handler maps each expected one to an `ApiError`.
+- One error boundary in `apps/api` logs the error with its `cause`, then sends
+  `toErrorBody(error)` with the matching status. Probe Void's error hook before
+  relying on it, and record the result in `AGENTS.md`.
+- Never put secrets, tokens, SQL, stack traces, or another user's data in any
+  response field. `details` goes to the client; redacting it in logs does not
+  make it safe to send. Redact secrets in logs as well, including in `cause`.
+- `why` must not leak what the caller may not know. Where revealing that an
+  account exists is a risk, use a neutral code instead of `email_exists`.
+- Renaming or removing a `code` is a breaking API change.
+- `apps/web` parses failures with `ApiErrorBody` and shows `message` and `fix`.
+  Treat an unparseable body (proxy page, network failure) as unexpected.
+- Test one expected and one unexpected error per boundary. Assert the full body
+  and that `cause` is absent from it.
+
 ## Authentication
 
 Void apps: importing `void/client` or `void/auth` turns auth on. Email and

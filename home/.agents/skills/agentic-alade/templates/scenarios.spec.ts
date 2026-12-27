@@ -1,7 +1,7 @@
 /**
  * Playwright view of the scenario matrix.
  *
- * Every covered row in `scripts/scenarios.ts` needs a handler here. A row with no
+ * Every covered row in `.agentic_alade/scripts/scenarios.ts` needs a handler here. A row with no
  * handler fails the suite, which is the point: the matrix cannot drift away from
  * the tests.
  */

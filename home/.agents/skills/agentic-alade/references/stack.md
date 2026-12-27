@@ -101,7 +101,7 @@ pnpm add -D oxlint@^1.94.0 tsrs@0.25.0-ts7.1.0-beta @cloudflare/oxlint-config
           patterns/           # composed, app-aware, reuse-first
         lib/
           format.ts           # money, dates, numbers
-          errors.ts           # typed error union
+          errors.ts           # parses ApiErrorBody; see backend.md "API errors"
       vite.config.ts          # voidPlugin() first, then tanstackStart()
       components.json         # shadcn config, base library
       cloudflare.config.ts    # only if cf owns the web deploy
@@ -114,14 +114,11 @@ pnpm add -D oxlint@^1.94.0 tsrs@0.25.0-ts7.1.0-beta @cloudflare/oxlint-config
       durable-objects/        # defineDurableState; rooms via routes/*.ws.ts
       void.config.ts
   packages/
-    contracts/                # zod schemas, OpenAPI spec, typed hc client
+    contracts/                # zod schemas, ApiError, OpenAPI spec, typed hc client
     domain/                   # services: pure TS, deps as params, no framework imports
     db/                       # drizzle schema.ts + migrations/ (committed)
-  docs/
-    spec.md
-    pain-ledger.md
-    design-system.md
-    build.md
+  .agentic_alade/
+    scripts/                  # project verification helpers
   AGENTS.md
   pnpm-workspace.yaml
 ```

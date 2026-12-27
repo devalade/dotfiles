@@ -36,14 +36,9 @@ Read this file fully before scaffolding. Depth lives in `references/`.
 6. **Proof over prose.** A task is done when a command, URL, a screenshot pair,
    or a test says so, and the scenario row it proves is named. "Should work" is
    not a status.
-7. **Pain ledger.** Every customer pain absorbed goes into
-   `docs/pain-ledger.md` with the machinery that absorbs it.
-8. **Write it down in the repo.** Decisions, contracts, and gotchas live in
-   `AGENTS.md`, `docs/`, and code comments that explain *why*. Not in chat.
-9. **Direction before page.** Load `premium-ui` at the design phase. Every new
-   screen or redesign goes through its direction gate: three directions in the
-   real route, the human picks one, and the picked shell's numbers go into
-   `AGENTS.md`. A rebranded registry block is a starting point, not a result.
+7. **Keep documentation lean.** Use one short AGENTS.md for product, architecture and unresolved launch decisions. Capture customer pain through concrete tests. Avoid separate specs, ledgers, reports and runbooks unless requested or operationally needed.
+8. **Project tooling.** Keep verification helpers under .agentic_alade/scripts/. Keep generated evidence under .agentic_alade/ and ignore it by default. These defaults override longer artifact instructions in references and leaf skills. Leave existing user scripts alone.
+9. **UI library.** Prefer ReUI with Base UI for new interfaces.
 10. **The lint preset is the floor.** Every TypeScript or JavaScript project
     extends `@cloudflare/oxlint-config` and keeps Oxlint at zero. A rule turned
     off without a scoped reason is a defect, not a preference.
@@ -76,13 +71,8 @@ Operational reading:
 
 Each phase ends at a gate. Do not start the next phase until the gate passes.
 
-**0. Spec and pain ledger.**
-Write `docs/spec.md`: who the user is, the job, the flow, and the data shape in
-plain language. Interrogate it with `grill-me` until the questions run out, and
-answer the floor in `references/verification-loop.md` in writing. Write
-`docs/pain-ledger.md` and `docs/scenarios.md`. Decide the deploy owner.
-Gate: one page, no open questions about who does what, a named entity list, and
-every failure, role, and repeat-action case from the floor has a matrix row.
+**0. Scope.** Record the job, flow, data boundaries and deploy owner briefly in AGENTS.md. Ask only unresolved product and money questions. Model failure, role and repeat cases in tests or a compact .agentic_alade/scenarios.md when useful.
+Gate: clear ownership and testable outcomes.
 
 **1. Tokens.**
 Tailwind v4 CSS-first `@theme`, hand-authored in `src/styles.css`: the
@@ -115,9 +105,7 @@ a recorded verdict.
 **5. Flows.**
 Routes assembled from patterns. A route file should read as composition and
 data wiring, not styling. Gate: every screen has empty, loading, and error
-states; premium-ui's direction gate ran for each new screen with three
-directions, 390 and 1440 screenshots and the pick recorded in `docs/spec.md`;
-the picked shell's numbers are in `AGENTS.md`; the scenario harness
+states; verify mobile and desktop layouts; the scenario harness
 (`templates/scenarios.ts`) reports zero problems;
 each covered row has a passing Playwright handler that asserts the side effect;
 the adversarial pass ran and its findings are fixed or guarded; smoke test
@@ -126,8 +114,8 @@ passes against the deployed URL.
 **6. Ship.**
 Deploy, verify from the outside, write the runbook. Gate: production URL
 serves, `/health` (or equivalent) is green, logs are clean, the before/after
-screenshot pairs are committed, the quality loop is scheduled and has printed
-one green JSON line to `docs/quality.log`, and rollback is a command you have
+screenshot pairs are captured, the quality loop is scheduled and has printed
+one green JSON line to `.agentic_alade/quality.log`, and rollback is a command you have
 run once.
 
 ## Stack
@@ -166,6 +154,10 @@ with three parts.
 Rule: any surface marked "verify" or undocumented still gets a 30 minute probe
 before it enters a plan. Record the result in `AGENTS.md`.
 
+Every API failure uses one response shape: `status`, `message`, `code`, `why`,
+`fix`, optional `links` and `details`. `cause` stays in server logs. Contract
+and code: "API errors" in `references/backend.md`.
+
 ## Design system law
 
 - Three tiers: primitives (raw palette, generated) → semantic (the only names
@@ -187,9 +179,7 @@ before it enters a plan. Record the result in `AGENTS.md`.
 - Rules live in `oxlint.config.ts`, not in prose nobody runs. Extend
   `@cloudflare/oxlint-config` for code quality and layer `@shadcn/lint` for the
   design system. The linter is the enforcement arm for both.
-- Install UI from the `premium-ui` registry (`@premium/*` items), never rebuild
-  a lookalike. A rebranded direction is the starting point, not the result;
-  `premium-ui` step 2b is the gate for every new screen.
+- Use the ReUI registry for custom primitives and shadcn Base UI for stock components.
 
 Tokens, skeletons, lint config, and the gallery: `references/design-system.md`.
 The preset, rule-by-rule fixes, React exceptions, and migration:
@@ -202,12 +192,12 @@ an artifact in the repo, run from phase 0 and never stop:
 
 | Move | Ask the agent | Artifact |
 |---|---|---|
-| Interrogate | "Grill me on this until the questions run out. One at a time, with your recommendation." | answers in `docs/spec.md` |
-| Model scenarios | "Build a state machine of actors and states, then generate the cases: success, error, each role, duplicate, concurrent." | `docs/scenarios.md` + `scripts/scenarios.ts` |
-| Break it | "Try to break what you just built. Evidence or it did not happen." | `docs/findings.md` |
-| Screenshot | "Before/after pair per changed screen, seeded, both themes." | `docs/shots/<feature>/` |
+| Interrogate | "Grill me on this until the questions run out. One at a time, with your recommendation." | answers in `AGENTS.md` |
+| Model scenarios | "Build a state machine of actors and states, then generate the cases: success, error, each role, duplicate, concurrent." | `.agentic_alade/scenarios.md` + `.agentic_alade/scripts/scenarios.ts` |
+| Break it | "Try to break what you just built. Evidence or it did not happen." | `.agentic_alade/findings.md` |
+| Screenshot | "Before/after pair per changed screen, seeded, both themes." | `.agentic_alade/shots/<feature>/` |
 | Variants | "Give me three variants of this piece I can switch between and try." | `/design` switcher |
-| Monitor | "Loop the bar: fast on commit, smoke on deploy, watch nightly, react-doctor on every PR. Fail on regression." | `docs/quality.log` |
+| Monitor | "Loop the bar: fast on commit, smoke on deploy, watch nightly, react-doctor on every PR. Fail on regression." | `.agentic_alade/quality.log` |
 
 Rules that make each move real:
 
@@ -237,12 +227,12 @@ Templates: `templates/scenarios.ts` (matrix plus coverage gate),
 cadences, JSONL log, regression exit). Full procedure and the failure floor:
 `references/verification-loop.md`.
 
-Copy them in once per project, at phase 0:
+Install helpers only when needed. Adapt example cases before use. Never scaffold failing placeholder tests.
 
 ```bash
-cp ~/.agents/skills/agentic-alade/templates/scenarios*.{ts} scripts/
-cp ~/.agents/skills/agentic-alade/templates/shot.mjs scripts/
-cp ~/.agents/skills/agentic-alade/templates/quality.sh scripts/ && chmod +x scripts/quality.sh
+mkdir -p .agentic_alade/scripts
+cp ~/.agents/skills/agentic-alade/templates/quality.sh .agentic_alade/scripts/
+chmod +x .agentic_alade/scripts/quality.sh
 ```
 
 ## How work gets done
@@ -428,12 +418,11 @@ to `void deploy --platform cloudflare`. Record both decisions and reasons in
 
 Before calling a project buildable:
 
-- [ ] `docs/spec.md` and `docs/pain-ledger.md` exist and are current
+- [ ] `AGENTS.md` exists and are current
 - [ ] Deploy owner named in `AGENTS.md`
 - [ ] Semantic tokens cover every style used; no raw values in `src/`
 - [ ] `/design` gallery renders all primitives and patterns in all states
-- [ ] `premium-ui` direction gate passed per new screen; three directions, both
-      viewport screenshots and the pick in `docs/spec.md`; picked shell in `AGENTS.md`
+- [ ] Verify the responsive layout at 390 and 1440 pixels.
 - [ ] `pnpm lint` clean, all `@shadcn/lint` rules at `error`, and
       `oxlint.config.ts` spreads `@cloudflare/oxlint-config` with no unscoped
       disables
@@ -446,20 +435,24 @@ Before calling a project buildable:
 - [ ] `void db generate` output committed; an API query round-trips locally
 - [ ] `/api/v1` contract lives in `packages/contracts`; web calls it via `hc`;
       `grep createServerFn apps/web` finds nothing
+- [ ] Every API failure matches `ApiErrorBody`; a test proves `cause` never
+      reaches the response
 - [ ] Tiger Style green: no function over 70 lines, every boundary rejects
-      invalid input in `docs/scenarios.md`, every loop/fetch/queue bounded
+      invalid input in `.agentic_alade/scenarios.md`, every loop/fetch/queue bounded
 - [ ] `pnpm void env check` clean and every server key exists remotely
 - [ ] Every backend surface used is listed in `AGENTS.md` with a probe result
-- [ ] `docs/scenarios.md` covers the failure floor; `scripts/scenarios.ts`
+- [ ] `.agentic_alade/scenarios.md` covers the failure floor; `.agentic_alade/scripts/scenarios.ts`
       reports zero problems
 - [ ] Each covered scenario row has a passing handler that asserts the side
       effect, not the screen
-- [ ] Adversarial pass recorded in `docs/findings.md`; every finding fixed or
+- [ ] Adversarial pass recorded in `.agentic_alade/findings.md`; every finding fixed or
       guarded
-- [ ] Before/after screenshot pairs committed for every changed screen, both
+- [ ] Before/after screenshot pairs captured for every changed screen, both
       themes, with scenario ids
-- [ ] Quality loop scheduled, `docs/quality.log` has a green line, budgets in
+- [ ] Quality loop scheduled, `.agentic_alade/quality.log` has a green line, budgets in
       `AGENTS.md`
 - [ ] react-doctor skill installed; fast loop and PR workflow run with `--blocking error`
+- [ ] Unit tests import helpers directly, not through a UI barrel file
+- [ ] `alade-hardening` scorecard run before real users; open gaps in `AGENTS.md`
 - [ ] Production URL verified from outside; logs clean after a request
 - [ ] Rollback command documented and exercised once

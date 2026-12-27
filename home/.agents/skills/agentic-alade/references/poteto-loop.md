@@ -44,8 +44,8 @@ request against the deployed URL, and one log read after that request. A
 visual change also carries a before/after pair, and a flow change carries the
 scenario row id it turns green.
 
-Continuous proof is `scripts/quality.sh`: fast on commit, smoke on deploy,
-watch nightly, one JSON line per run in `docs/quality.log`. A red row names
+Continuous proof is `.agentic_alade/scripts/quality.sh`: fast on commit, smoke on deploy,
+watch nightly, one JSON line per run in `.agentic_alade/quality.log`. A red row names
 itself and fails the loop.
 
 ## Reply style
@@ -58,7 +58,7 @@ narration, no filler, no restating the request.
 
 - `AGENTS.md` at the root: stack, deploy owner, commands, design rules, and the
   lint instruction.
-- `docs/spec.md`, `docs/pain-ledger.md`, `docs/design-system.md`, `docs/build.md`.
+- Store project verification helpers under `.agentic_alade/scripts/`.
 - A decision log only when stakes justify it; link it from `AGENTS.md`.
 - Commit the lock files that make a deploy reproducible (`void.lock.json`);
   ignore generated Cloudflare config.

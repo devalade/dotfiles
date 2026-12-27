@@ -1,0 +1,14 @@
+{
+  "name": "agentic-alade-lint-fixture",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "oxlint src --format json",
+    "verify": "node verify.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.1.0",
+    "oxlint": "^1.94.0",
+    "tsrs": "0.25.0-ts7.1.0-beta"
+  }
+}

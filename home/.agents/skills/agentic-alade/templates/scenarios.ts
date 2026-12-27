@@ -1,12 +1,12 @@
 /**
  * Scenario matrix harness. No dependencies.
  *
- *   pnpm tsx scripts/scenarios.ts
- *   node --experimental-strip-types scripts/scenarios.ts   # Node 22.18+
+ *   node .agentic_alade/scripts/scenarios.ts
+ *   node --experimental-strip-types .agentic_alade/scripts/scenarios.ts   # Node 22.18+
  *
  * The point is not to run the app here. The point is to fail the build when a
  * state, an actor, or a floor case has no covering transition. Behaviour lives in
- * `docs/scenarios.md` and in Playwright specs that reference row ids.
+ * `.agentic_alade/scenarios.md` and in Playwright specs that reference row ids.
  *
  * The starter rows below describe one real flow. Replace them, keep the floor.
  */

@@ -299,7 +299,7 @@ export default defineConfig({
       componentImports: ['^@/components/patterns(/|$)'],
       mergeFunctions: ['cn'],
       variantFunctions: ['cva', 'buttonVariants'],
-      note: 'docs/design-system.md is the source of truth. Ask before adding a component.',
+      note: 'src/styles.css is the source of truth. Ask before adding a component.',
     },
   },
   rules: {

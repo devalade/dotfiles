@@ -8,18 +8,18 @@ Six moves, in order. Each one leaves an artifact in the repo.
 
 | Move | Artifact | When |
 |---|---|---|
-| Interrogate the idea | `docs/spec.md` answers | before code |
-| Model scenarios as state machines | `docs/scenarios.md` | before code, updated per flow |
-| Adversarial pass | `docs/findings.md` | phase 5, again before ship |
-| Before/after screenshots | `docs/shots/<feature>/` | every visual change |
+| Interrogate the idea | `AGENTS.md` answers | before code |
+| Model scenarios as state machines | `.agentic_alade/scenarios.md` | before code, updated per flow |
+| Adversarial pass | `.agentic_alade/findings.md` | phase 5, again before ship |
+| Before/after screenshots | `.agentic_alade/shots/<feature>/` | every visual change |
 | Variants of the UI piece | `/design` variant switcher | phase 2 and 3 |
-| Quality loops | `docs/quality.log` | from first deploy onward |
+| Quality loops | `.agentic_alade/quality.log` | from first deploy onward |
 
 ## 1. Interrogate before building
 
 Run `grill-me` against the spec until the questions run out. One question at a
 time, with a recommended answer, and prefer reading the codebase over asking
-the human. Then answer this floor in writing, in `docs/spec.md`:
+the human. Then answer this floor in writing, in `AGENTS.md`:
 
 - Who pays, and what do they do the first 60 seconds after signing up?
 - What breaks if the network dies halfway through the flow?
@@ -44,7 +44,7 @@ broken?" Answer it with a probe, not with reassurance.
 A list of tests grows by accident. A state machine makes the missing case
 visible before it becomes a bug report.
 
-Write the matrix in `docs/scenarios.md` first, as a table:
+Write the matrix in `.agentic_alade/scenarios.md` first, as a table:
 
 | actor | precondition | action | expected state | expected UI | expected side effect |
 |---|---|---|---|---|---|
@@ -96,8 +96,8 @@ Load `dogfood` and run an adversarial pass with a written scope. Per surface:
 
 Each finding gets a repro, severity, evidence, and either a fix commit or a
 guard that makes it impossible. "Won't happen" is only acceptable with a
-guard. Findings live in `docs/findings.md`, with the fix linked. The pain it
-would have caused goes to `docs/pain-ledger.md` when it is customer visible.
+guard. Findings live in `.agentic_alade/findings.md`, with the fix linked. The pain it
+would have caused goes to `AGENTS.md` when it is customer visible.
 
 The adversarial pass is a subagent job. Give it the repo, the deployed URL, and
 the scope, and require screenshots or curl transcripts as evidence. Verify the
@@ -110,10 +110,10 @@ change proves that something renders, not that anything improved.
 
 - Deterministic capture: fixed viewport (1280x900 desktop, 390x844 mobile),
   seeded data, animations off, fonts and images awaited, dark and light both.
-- Naming: `docs/shots/<feature>/<step>-{before,after}.png`.
+- Naming: `.agentic_alade/shots/<feature>/<step>-{before,after}.png`.
 - Pair the shots with the state label (`empty`, `error`, `loading`) and the
   scenario row id they belong to.
-- Use `templates/shot.mjs`: `node scripts/shot.mjs <route> <label> <before|after>`.
+- Use `templates/shot.mjs`: `node .agentic_alade/scripts/shot.mjs <route> <label> <before|after>`.
 - In a review, show the pair and one sentence on what changed. A shot with no
   label and no pair is decoration.
 
@@ -146,8 +146,8 @@ threshold and a named owner of the failure. Otherwise it is a dashboard.
 
 | Loop | Cadence | Runs | Fails when |
 |---|---|---|---|
-| Fast | pre-commit, on save | lint, typecheck, unit, scenario harness | anything non-zero |
-| Smoke | every deploy, after `cf deploy` | matrix happy plus one error and one role row per route, screenshots | any red row |
+| Fast | pre-commit, on save | lint, typecheck, unit, scenario harness, react-doctor | anything non-zero |
+| Smoke | every deploy, after `cf deploy` | matrix happy plus one error and one role row per route, screenshots, react-doctor | any red row |
 | Watch | nightly and weekly | full matrix, link crawl, log error rate, a11y, dependency drift | regression against the recorded baseline |
 
 Budgets, written in `AGENTS.md` so they are reviewable:
@@ -157,10 +157,38 @@ Budgets, written in `AGENTS.md` so they are reviewable:
 - LCP under 2.5s at p75, error rate under 0.5% of requests.
 - No scenario row regresses from green to red between runs.
 
-`templates/quality.sh` appends one JSON line per run to `docs/quality.log` and
+react-doctor is part of the fast loop and CI, not an occasional audit. Install
+the agent skill at phase 0 with `pnpm dlx react-doctor@latest install -y`, add
+the PR scan with `pnpm dlx react-doctor@latest ci install`, and run scans with
+`pnpm dlx react-doctor@latest -y --no-telemetry --blocking error`. It adopts the
+project's oxlint config, so the design gate and the React health scan agree.
+
+`templates/quality.sh` appends one JSON line per run to `.agentic_alade/quality.log` and
 exits non-zero on a drop against the last green baseline, so a regression fails
 a loop instead of waiting for a customer. Trend needs a baseline: the first run
 records one, later runs compare.
+
+### Keep unit tests light
+
+A test for `formatDate()` must not load the whole UI. One import from a shared
+index (barrel) file can pull in dozens of components.
+
+- Import helpers from their own file or a narrow public entry point, in tests
+  and in `setupFiles`. Keep heavy fixtures in the tests that need them.
+- When the suite feels slow, measure before changing anything. On Vitest 4.1+:
+  `pnpm exec vitest run --experimental.importDurations.print`. Add
+  `--reporter=default` if the table is missing. On an older version, ask before
+  upgrading.
+- `Self` is the module's own work; `Total` includes its imports. High `Self`
+  means costly top-level code. `Total` far above `Self` means follow the
+  imports, usually to a barrel.
+- Change one import at a time. Keep public APIs, needed side effects, mocks and
+  test isolation intact.
+- Compare full runs before and after, without profiling and with the same cache
+  state. Test counts, results and coverage must match. Report median times, and
+  revert the change if nothing improved.
+
+Source: https://perf.voidzero.dev/prompts/vitest-imports
 
 Alerting: the loop must report somewhere the human actually reads. Local cron or
 launchd writing to a file nobody opens is not monitoring. Nightly results go to

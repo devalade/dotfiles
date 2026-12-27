@@ -1,7 +1,6 @@
 # New project runbook
 
-Copy this list into the project's first commit message or `docs/build.md` and
-check items off in order. Every step has an acceptance check. If a check fails,
+Use this checklist in place. Every step has an acceptance check. If a check fails,
 fix it before moving on; later phases assume earlier ones are true.
 
 ## 1. Scaffold
@@ -245,7 +244,7 @@ apps/api. Package manager: pnpm.
   handlers; `grep createServerFn apps/web` must stay empty.
 
 ## Design system
-- Tokens: docs/design-system.md. Semantic tokens only. No raw values.
+- Tokens: src/styles.css. Semantic tokens only. No raw values.
 - Primitives: apps/web/src/components/ui. Patterns: apps/web/src/components/patterns.
 - Gallery: /design (dev only). Every component has a contract comment.
 - Run `pnpm lint` and `pnpm typecheck` after every UI change and fix all errors.
@@ -265,7 +264,7 @@ deploy web: <command>
 deploy api: cd apps/api && pnpm void deploy
 
 ## Rules
-- Read docs/spec.md and docs/pain-ledger.md before proposing features.
+- Read AGENTS.md before proposing features.
 - After making changes, run `pnpm lint` and `pnpm typecheck` and fix all errors.
 - New backend capability lands in apps/api behind /api/v1, never in the web app.
 - Tiger Style applies: assert both sides of every boundary, put a limit on

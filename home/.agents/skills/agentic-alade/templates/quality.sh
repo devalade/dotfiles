@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Quality loop. One JSON line per run in docs/quality.log, non-zero exit on a
+# Quality loop. One JSON line per run in .agentic_alade/quality.log, non-zero exit on a
 # regression against the last green baseline.
 #
-#   scripts/quality.sh                 # fast loop: lint, typecheck, unit, matrix
-#   scripts/quality.sh --full          # adds Playwright smoke and screenshots
-#   scripts/quality.sh --watch         # same, for cron or launchd
+#   .agentic_alade/scripts/quality.sh                 # fast loop: lint, typecheck, unit, matrix
+#   .agentic_alade/scripts/quality.sh --full          # adds Playwright smoke and screenshots
+#   .agentic_alade/scripts/quality.sh --watch         # same, for cron or launchd
 #
 # Install the schedule with launchd (macOS) or `cf` cron for the deployed checks.
 set -uo pipefail
@@ -13,8 +13,8 @@ FULL=0
 [[ "${1:-}" == "--full" || "${1:-}" == "--watch" ]] && FULL=1
 
 command -v pnpm >/dev/null || { echo "pnpm missing" >&2; exit 2; }
-LOG=docs/quality.log
-mkdir -p docs
+LOG=.agentic_alade/quality.log
+mkdir -p .agentic_alade
 SHA=$(git rev-parse --short HEAD 2>/dev/null || echo local)
 
 start=$(date +%s)
@@ -33,12 +33,17 @@ run() {
 
 run lint pnpm lint
 run typecheck pnpm typecheck
-run unit pnpm test --run
-run matrix pnpm tsx scripts/scenarios.ts
+run unit pnpm test
+if [[ -f .agentic_alade/scripts/scenarios.ts ]]; then
+  run matrix node .agentic_alade/scripts/scenarios.ts
+fi
+run react-doctor pnpm dlx react-doctor@latest -y --no-telemetry --blocking error
 
 if [[ $FULL -eq 1 ]]; then
   run smoke pnpm exec playwright test --grep @smoke
-  run shots node scripts/shot.mjs / design after
+  if [[ -f .agentic_alade/scripts/shot.mjs ]]; then
+    run shots node .agentic_alade/scripts/shot.mjs / design after
+  fi
 fi
 
 ms=$(( ($(date +%s) - start) * 1000 ))
