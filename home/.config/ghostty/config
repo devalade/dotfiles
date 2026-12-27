@@ -1,5 +1,5 @@
 # Ghostty theme (follows macOS light/dark appearance)
-theme = light:Catppuccin Latte,dark:Catppuccin Macchiato
+theme = Catppuccin Latte
 
 # Updates
 auto-update-channel = tip

@@ -9,6 +9,16 @@
       "model": "opencode-go/deepseek-v4.1-flash"
     }
   ],
+  "defaultModelSelection": {
+    "instanceId": "opencode",
+    "model": "opencode-go/deepseek-v4.1-flash",
+    "options": [
+      {
+        "id": "variant",
+        "value": "max"
+      }
+    ]
+  },
   "projectSettingsOverrides": {
     "fe095122-4f1c-4907-8d2f-443ac0e74b0d": {
       "enableAgentDeviceAccess": true
