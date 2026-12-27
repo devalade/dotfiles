@@ -316,6 +316,8 @@ This section is loaded with TypeScript contracts for now; split it into a disclo
 
 For new TypeScript projects, prefer Vite+ as formatter/linter/type checker/test runner/task interface.
 
+For new TypeScript or JavaScript projects, start Oxlint from `@cloudflare/oxlint-config` (Oxlint 1.94+ with the `tsrs` type-aware backend), then layer project rules on top. It is a curated errors-only default, not a whole-category switch. In Vite+ projects, merge it into the `lint` config and keep `vp check` canonical. Setup, rule-by-rule fixes, and migration: `~/.agents/skills/agentic-alade/references/lint.md`.
+
 In Vite+ projects:
 
 - `vp check` is the canonical static check;
@@ -343,3 +345,4 @@ Use this as the final scan after applying the rules above; the rule source of tr
 - Exported functions/classes/types without JSDoc.
 - Adding barrels or dumping helpers into `utils.ts`.
 - Weakening lint/type config to make changed code pass.
+- Turning off a `@cloudflare/oxlint-config` rule without a scoped file glob and a written reason.

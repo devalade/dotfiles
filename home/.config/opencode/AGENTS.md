@@ -14,6 +14,22 @@
 - Commit implementation work atomically: each commit should contain one coherent change that can be reviewed and reverted independently.
 - Keep unrelated refactors, generated artifacts, documentation updates, and user-owned work out of a commit unless they are required for that same coherent change.
 - Use commit messages that describe the observable outcome of the atomic change.
+
+## TypeScript and JavaScript lint contract
+
+Every TypeScript or JavaScript project you scaffold or own uses Oxlint with `@cloudflare/oxlint-config` as its base, from the first commit. Do not hand-roll a rule set or rely on Oxlint's category defaults. Leave a third-party repository's established lint stack alone unless the user asks to migrate it.
+
+- Install `oxlint@^1.94.0`, `tsrs@0.25.0-ts7.1.0-beta`, and `@cloudflare/oxlint-config` as dev dependencies (Node 22.18+ or 24+). `tsrs` is what makes the type-aware rules run.
+- `oxlint.config.ts` starts as `defineConfig({ ...cloudflare })`. When adding project rules, spread `cloudflare.rules`; never replace it. Spread `cloudflare.overrides`, `cloudflare.ignorePatterns`, and `cloudflare.jsPlugins` too. Replacing `jsPlugins` drops the preset's nkzw plugins and Oxlint fails to parse.
+- New repo: run `node ~/.agents/skills/agentic-alade/scripts/setup-lint.mjs --shadcn --baseline` instead of hand-writing the config. It installs the pinned deps, writes the config, adds scripts, and refuses to overwrite an existing config.
+- After any Oxlint, `tsrs`, or preset upgrade, run `node ~/.agents/skills/agentic-alade/scripts/verify-lint-fixture.mjs`. It proves all 14 expected rules still fire.
+- Write code that passes without disabling a rule: `===` and `!==` including null checks (`x === null || x === undefined`), braces on every block, top-level `import type`, no `any` or `!` without real narrowing, every promise awaited or returned (or `void promise.catch(...)` with a reason), no async callbacks in `forEach` or JSX attributes, `throw new Error(...)`, exhaustive switches, no `eval`, no self-import, no `console` in app paths.
+- Keep `tsc --noEmit` as a separate command. Type-aware lint does not replace compiler diagnostics.
+- Never make lint pass by turning a rule off, weakening `error` to `warn`, adding `any`/`as`/`!`, or using a broad disable. Fix the code. A rule exception is scoped to files, has a written reason, and gets its own commit.
+- In an existing repo, adopt the preset in a passing baseline with new rules temporarily off, then enable one rule per commit, one PR, squash on merge.
+- Report the lint and typecheck result. A green claim without the command output is not proof.
+- Details and rule-by-rule fixes: `~/.agents/skills/agentic-alade/references/lint.md`.
+
 Use Context7 MCP to fetch current documentation whenever the user asks about a library, framework, SDK, API, CLI tool, or cloud service -- even well-known ones like React, Next.js, Prisma, Express, Tailwind, Django, or Spring Boot. This includes API syntax, configuration, version migration, library-specific debugging, setup instructions, and CLI tool usage. Use even when you think you know the answer -- your training data may not reflect recent changes. Prefer this over web search for library docs.
 
 Do not use for: refactoring, writing scripts from scratch, debugging business logic, code review, or general programming concepts.

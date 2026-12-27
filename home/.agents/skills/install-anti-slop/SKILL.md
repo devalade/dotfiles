@@ -15,6 +15,7 @@ Install the bundled Oxlint plugin into the current repository and integrate it w
    - Identify the package manager from `packageManager` and lockfiles.
    - Find Oxlint configuration (`oxlint.config.*`, `.oxlintrc*`, or a Vite+ config).
    - Check whether anti-slop files or rules already exist. Do not overwrite them without reviewing the diff.
+   - If the repository has no Oxlint config, start it from `@cloudflare/oxlint-config` instead of a blank file (install the preset, `oxlint@^1.94.0`, and `tsrs@0.25.0-ts7.1.0-beta`, then `defineConfig({ ...cloudflare })`). The anti-slop plugin layers on top. Full setup: `~/.agents/skills/agentic-alade/references/lint.md`.
 
 2. Copy the bundled plugin from this skill. Run from the target repository:
 
@@ -51,6 +52,12 @@ Install the bundled Oxlint plugin into the current repository and integrate it w
      { name: "anti-slop", specifier: "./tools/oxlint/anti-slop/index.ts" },
    ],
    ```
+
+   When the base config already declares `jsPlugins`, spread it first. For
+   example, with the Cloudflare preset:
+   `jsPlugins: [...(cloudflare.jsPlugins ?? []), { name: "anti-slop", specifier: "./tools/oxlint/anti-slop/index.ts" }]`.
+   Replacing the array drops the base plugins and Oxlint fails to parse their
+   rules.
 
    Keep every existing ignore. Adjust the final pattern when the plugin was copied elsewhere. Inspect the repository for other project-local agent tooling directories and add them rather than linting installed skills, hooks, or generated agent configuration as application source. Do not broadly ignore all dot-directories, because some repositories keep owned source or checks in them.
 
