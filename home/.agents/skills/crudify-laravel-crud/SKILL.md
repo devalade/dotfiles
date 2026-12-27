@@ -263,4 +263,3 @@ Check that Form Request classes are properly type-hinted in controller methods.
 
 - `laravel-best-practices` - General Laravel conventions
 - `livewire-components` - Livewire component patterns
-- `ui-ux-pro-max` - UI/UX design for generated views
